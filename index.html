@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StampKit — Your Stamp Album, Valued &amp; Organised</title>
+<meta name="description" content="StampKit is a free stamp collector's album: catalogue your stamps, estimate value by condition, plan album pages, grade condition and keep a want list. No signup, works offline in your browser.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f7efe0; --paper2:#fffaf0; --card:#fffdf6; --ink:#2b1a10; --ink2:#5d4632;
+  --bronze:#9a6a2f; --amber:#c98a2d; --gold:#e0aa4e; --terra:#b4502a; --terra2:#8f3a1e;
+  --line:#e3d3b8; --shadow:0 18px 40px rgba(84,50,18,.16); --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:
+  radial-gradient(900px 500px at 85% -5%,rgba(224,170,78,.35),transparent 60%),
+  radial-gradient(700px 500px at -10% 30%,rgba(180,80,42,.16),transparent 60%),
+  var(--paper);color:var(--ink);line-height:1.55;overflow-x:hidden}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+/* perforated edge: punched holes around a paper-white frame */
+.perf{background-color:var(--card);padding:16px;
+  background-image:radial-gradient(circle,#f1e3c8 5px,transparent 5.6px);
+  background-size:19px 19px;background-position:-9px -9px;
+  filter:drop-shadow(0 10px 18px rgba(84,50,18,.22))}
+.perf-sm{padding:11px;background-image:radial-gradient(circle,#f1e3c8 3.6px,transparent 4.1px);background-size:15px 15px;background-position:-7px -7px}
+/* ---------- intro ---------- */
+#intro{position:fixed;inset:0;z-index:200;background:linear-gradient(160deg,#241407,#3d2110 55%,#5a2c14);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#f7ead2;
+  transition:opacity .6s ease,visibility .6s;cursor:pointer;text-align:center;padding:24px}
+#intro.gone{opacity:0;visibility:hidden;pointer-events:none}
+.intro-stamp{width:118px;height:140px;background:linear-gradient(150deg,var(--gold),var(--terra));display:grid;place-items:center;
+  animation:stampIn 1s cubic-bezier(.2,1.4,.3,1) both;padding:12px;
+  background-image:radial-gradient(circle,#2e1a0c 4.5px,transparent 5px);background-size:17px 17px;background-position:-8px -8px}
+.intro-stamp svg{width:64px;height:64px;color:#fff7e6}
+@keyframes stampIn{from{transform:scale(2.4) rotate(-14deg);opacity:0}to{transform:scale(1) rotate(-4deg);opacity:1}}
+#intro h1{font-size:clamp(2.6rem,8vw,4.6rem);font-weight:900;letter-spacing:.01em}
+#intro h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes rise{from{transform:translateY(46px) rotate(4deg);opacity:0}to{transform:none;opacity:1}}
+#intro p{color:#e8cf9f;max-width:440px;animation:rise .7s .55s both}
+.intro-bar{width:min(320px,70vw);height:6px;border-radius:99px;background:rgba(247,234,210,.2);overflow:hidden}
+.intro-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--terra));border-radius:99px;animation:fill 2.1s ease forwards}
+#intro.quick .intro-bar i{animation-duration:.6s}
+@keyframes fill{to{width:100%}}
+.intro-skip{font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:#caa96e;animation:rise .7s .8s both}
+/* ---------- coach ---------- */
+#coach{position:fixed;inset:0;z-index:190;background:rgba(36,20,7,.62);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:20px}
+#coach.show{display:flex}
+.coach-card{background:var(--paper2);border-radius:22px;max-width:460px;width:100%;padding:30px;box-shadow:var(--shadow);animation:pop .45s cubic-bezier(.2,1.3,.3,1)}
+@keyframes pop{from{transform:scale(.9) translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.coach-card .step{color:var(--terra);font-weight:800;letter-spacing:.14em;font-size:.75rem;text-transform:uppercase}
+.coach-card h2{font-size:1.7rem;margin:8px 0}
+.coach-dots{display:flex;gap:7px;margin:18px 0}
+.coach-dots i{width:26px;height:6px;border-radius:99px;background:var(--line)}
+.coach-dots i.on{background:var(--terra)}
+/* ---------- header / nav ---------- */
+header{position:sticky;top:0;z-index:60;background:rgba(247,239,224,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-weight:900;font-size:1.45rem;color:var(--ink);text-decoration:none}
+.logo .mini{width:36px;height:42px;background:linear-gradient(150deg,var(--gold),var(--terra));display:grid;place-items:center;color:#fff7e6;padding:6px;
+  background-image:radial-gradient(circle,#f7efe0 3px,transparent 3.5px);background-size:13px 13px;background-position:-6px -6px}
+.logo .mini svg{width:20px;height:20px}
+.nav nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.nav nav a{color:var(--ink2);text-decoration:none;font-weight:600;font-size:.92rem;padding:8px 12px;border-radius:99px;transition:.25s}
+.nav nav a:hover{background:#efe0c4;color:var(--terra2)}
+/* ---------- hero: stamp sheet ---------- */
+.hero{padding:44px 0 10px}
+.sheet{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center}
+.eyebrow{color:var(--terra);font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:.78rem}
+.hero h1{font-size:clamp(2.4rem,5.6vw,4.1rem);line-height:1.04;font-weight:900;margin:12px 0}
+.hero h1 em{color:var(--terra);font-style:normal}
+.hero .lede{color:var(--ink2);font-size:1.08rem;max-width:520px}
+.hero-cta{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{border:0;border-radius:99px;padding:13px 24px;font-weight:700;background:linear-gradient(135deg,var(--terra),var(--terra2));color:#fff7e6;
+  box-shadow:0 10px 22px rgba(143,58,30,.35);transition:.25s;text-decoration:none;display:inline-block}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(143,58,30,.4)}
+.btn.ghost{background:transparent;color:var(--terra2);border:2px solid var(--bronze);box-shadow:none}
+.btn.small{padding:8px 16px;font-size:.88rem}
+.btn.plain{background:#efe0c4;color:var(--ink);box-shadow:none}
+.btn.danger{background:#7c2413}
+.hero-photo{position:relative;overflow:hidden}
+.hero-photo img{width:100%;height:100%;min-height:340px;object-fit:cover;display:block;animation:kenburns 22s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.14) translate(-2%,2%)}}
+.hero-photo figcaption{position:absolute;left:14px;bottom:14px;background:rgba(36,20,7,.78);color:#f7ead2;padding:8px 14px;border-radius:99px;font-size:.82rem;font-weight:600}
+.sheet-strip{display:flex;gap:10px;margin-top:26px;overflow:hidden}
+.sheet-strip i{flex:1;height:54px;border-radius:6px;animation:sway 5s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.6deg) translateY(2px)}to{transform:rotate(1.6deg) translateY(-2px)}}
+/* ---------- layout with country index tabs ---------- */
+.layout{display:grid;grid-template-columns:190px 1fr;gap:28px;align-items:start;padding:34px 0 70px}
+.index-tabs{position:sticky;top:86px;display:flex;flex-direction:column;gap:6px}
+.index-tabs h3{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--bronze);margin-bottom:6px;font-family:Inter,sans-serif;font-weight:800}
+.tab{text-align:left;border:1px solid var(--line);background:var(--paper2);color:var(--ink2);font-weight:600;
+  padding:10px 14px;border-radius:4px 14px 14px 4px;transition:.25s;display:flex;justify-content:space-between;gap:8px}
+.tab:hover{transform:translateX(4px);border-color:var(--amber)}
+.tab.on{background:linear-gradient(135deg,var(--amber),var(--terra));color:#fff7e6;border-color:transparent;transform:translateX(6px)}
+.tab b{font-size:.8rem;opacity:.85}
+section{margin-bottom:44px;scroll-margin-top:90px}
+.sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.sec-head h2{font-size:2rem;font-weight:900}
+.sec-head .no{font-family:Fraunces,serif;color:var(--gold);font-weight:900;font-size:1.3rem}
+.helper{color:var(--ink2);max-width:680px;margin-bottom:18px}
+.card{background:var(--paper2);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:0 8px 24px rgba(84,50,18,.08)}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,1,.3,1)}
+.reveal.in{opacity:1;transform:none}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat{background:linear-gradient(150deg,#fffdf6,#f3e5c8);border:1px solid var(--line);border-radius:16px;padding:18px;transition:.3s}
+.stat:hover{transform:translateY(-4px) rotate(-.5deg);box-shadow:var(--shadow)}
+.stat .v{font-family:Fraunces,serif;font-size:1.9rem;font-weight:900;color:var(--terra2)}
+.stat .l{color:var(--ink2);font-size:.85rem;font-weight:600}
+/* controls + forms */
+.controls{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:10px;margin-bottom:18px}
+label{font-weight:700;font-size:.85rem;color:var(--ink2);display:block;margin-bottom:5px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff;color:var(--ink);transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--amber);outline:none;box-shadow:0 0 0 4px rgba(201,138,45,.18)}
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.form-grid .wide{grid-column:span 2}
+.form-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.hint{font-size:.85rem;color:var(--ink2)}
+/* album grid */
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:20px}
+.stamp{cursor:pointer;transition:transform .35s cubic-bezier(.2,1.2,.3,1)}
+.stamp:hover{transform:translateY(-7px) rotate(-1.2deg)}
+.stamp .face{border:1.5px solid var(--line);border-radius:4px;padding:16px 14px 13px;min-height:168px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
+.stamp .face::after{content:"";position:absolute;inset:auto -30% -55% auto;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.28)}
+.stamp .country{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.85}
+.stamp h3{font-size:1.18rem;line-height:1.2}
+.stamp .meta{font-size:.85rem;opacity:.9}
+.stamp .est{margin-top:auto;font-family:Fraunces,serif;font-weight:900;font-size:1.25rem}
+.stamp .est small{font-family:Inter,sans-serif;font-weight:600;font-size:.72rem;display:block;opacity:.85}
+.badge{display:inline-block;background:rgba(43,26,16,.82);color:#f7ead2;font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:99px;letter-spacing:.05em}
+.badge.sample{background:var(--bronze)}
+.stamp .row{display:flex;gap:8px;margin-top:12px}
+.icon-btn{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:7px;font-weight:700;font-size:.82rem;color:var(--ink2);transition:.2s}
+.icon-btn:hover{border-color:var(--terra);color:var(--terra2)}
+.empty{grid-column:1/-1;text-align:center;padding:38px;color:var(--ink2);border:2px dashed var(--line);border-radius:var(--r);background:rgba(255,250,240,.6)}
+/* want list */
+.want{display:flex;gap:14px;align-items:center;padding:15px 4px;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.want:last-child{border-bottom:0}
+.want .grow{flex:1;min-width:180px}
+.want.found{opacity:.72}
+.want.found h3{text-decoration:line-through}
+.verdict{background:linear-gradient(140deg,#3d2110,#5a2c14);color:#f7ead2;border-radius:16px;padding:20px 22px;margin-top:18px;font-size:1.02rem}
+.verdict b{color:var(--gold)}
+.verdict .big{font-family:Fraunces,serif;font-size:1.6rem;font-weight:900;display:block;margin-bottom:4px}
+/* two-col tools */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:12px;cursor:pointer;transition:.2s}
+.check:hover{background:#f6ead2}
+.check input{width:20px;height:20px;accent-color:var(--terra);flex:none;margin-top:2px}
+.check small{display:block;color:var(--ink2)}
+.progress{height:12px;background:#efe0c4;border-radius:99px;overflow:hidden;margin:12px 0}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--terra));border-radius:99px;transition:width .6s cubic-bezier(.2,1,.3,1)}
+.flatlay{overflow:hidden;margin-top:20px}
+.flatlay img{width:100%;height:300px;object-fit:cover;display:block;animation:kenburns 26s ease-in-out infinite alternate}
+/* guides */
+.guides{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+details{background:var(--paper2);border:1px solid var(--line);border-radius:16px;padding:18px 20px;transition:.25s}
+details[open]{border-color:var(--amber);box-shadow:0 10px 24px rgba(84,50,18,.1)}
+summary{font-family:Fraunces,serif;font-weight:700;font-size:1.12rem;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--terra);font-weight:900}
+details[open] summary::after{content:"–"}
+details p{color:var(--ink2);margin-top:10px;font-size:.95rem}
+/* drawer (magnifier) */
+#drawer{position:fixed;top:0;right:0;height:100dvh;width:min(420px,94vw);z-index:120;background:var(--paper2);
+  box-shadow:-24px 0 50px rgba(43,26,16,.3);transform:translateX(105%);transition:transform .5s cubic-bezier(.2,1,.25,1);
+  padding:26px;overflow-y:auto}
+#drawer.open{transform:none}
+#scrim{position:fixed;inset:0;background:rgba(36,20,7,.45);z-index:110;opacity:0;visibility:hidden;transition:.4s}
+#scrim.show{opacity:1;visibility:visible}
+.drawer-face{border-radius:6px;padding:26px;min-height:220px;display:flex;flex-direction:column;gap:6px;margin:16px 0;position:relative;overflow:hidden}
+.drawer-face .lens{position:absolute;right:16px;top:16px;width:74px;height:74px;border:5px solid rgba(255,247,230,.9);border-radius:50%;
+  background:rgba(255,255,255,.18);animation:lensFloat 4s ease-in-out infinite alternate}
+@keyframes lensFloat{from{transform:translate(0,0)}to{transform:translate(-14px,18px)}}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.95rem}
+.kv span{color:var(--ink2)} .kv b{text-align:right}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);z-index:150;background:#2b1a10;color:#f7ead2;
+  padding:13px 22px;border-radius:99px;font-weight:600;box-shadow:var(--shadow);transition:.45s cubic-bezier(.2,1.2,.3,1);max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--ink2);font-size:.9rem}
+.danger-zone{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+textarea#summaryBox{min-height:110px;margin-top:14px;font-size:.9rem}
+@media(max-width:960px){
+  .sheet{grid-template-columns:1fr}.layout{grid-template-columns:1fr}
+  .index-tabs{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px}
+  .index-tabs h3{display:none}.tab{white-space:nowrap;border-radius:99px}.tab:hover,.tab.on{transform:none}
+  .stats{grid-template-columns:repeat(2,1fr)}.controls{grid-template-columns:1fr 1fr}
+  .form-grid{grid-template-columns:1fr 1fr}.duo,.guides{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div id="intro" role="button" aria-label="Skip intro" tabindex="0">
+  <div class="intro-stamp" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="1"/><circle cx="12" cy="10" r="3.2"/><path d="M6 18c2-1.6 4-1.6 6 0s4 1.6 6 0"/></svg>
+  </div>
+  <h1 id="introTitle" aria-label="StampKit"></h1>
+  <p>Your stamp album, valued and organised — every stamp, its condition and its worth, on one warm page.</p>
+  <div class="intro-bar"><i></i></div>
+  <div class="intro-skip">Tap anywhere to skip</div>
+</div>
+
+<div id="coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
+  <div class="coach-card">
+    <div class="step" id="coachStep">Step 1 of 3</div>
+    <h2 id="coachTitle">Welcome to your album</h2>
+    <p id="coachText" class="hint" style="font-size:1rem"></p>
+    <div class="coach-dots"><i class="on"></i><i></i><i></i></div>
+    <div class="form-actions">
+      <button class="btn" id="coachNext" type="button">Next</button>
+      <button class="btn plain" id="coachSkip" type="button">Skip tour</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#top"><span class="mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1"/><circle cx="12" cy="10" r="3.2"/><path d="M6 18c2-1.6 4-1.6 6 0s4 1.6 6 0"/></svg></span>StampKit</a>
+    <nav aria-label="Sections">
+      <a href="#album">My Album</a><a href="#want">Want List</a><a href="#planner">Page Planner</a>
+      <a href="#grader">Grader</a><a href="#care">Care</a><a href="#guides">Guides</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="wrap">
+  <div class="hero">
+    <div class="sheet">
+      <div>
+        <div class="eyebrow">A collector's album, in your browser</div>
+        <h1>Every stamp has a story. <em>Know what yours is worth.</em></h1>
+        <p class="lede">Catalogue your stamps by country, theme and condition. StampKit estimates each stamp's value from its catalogue price, plans your album pages, and keeps your want list — no signup, everything saved on this device.</p>
+        <div class="hero-cta">
+          <a class="btn" href="#album">Open my album</a>
+          <a class="btn ghost" href="#guides">New to stamps? Start here</a>
+        </div>
+        <div class="sheet-strip" aria-hidden="true">
+          <i style="background:linear-gradient(140deg,#c98a2d,#b4502a)"></i>
+          <i style="background:linear-gradient(140deg,#8f3a1e,#5a2c14);animation-delay:.4s"></i>
+          <i style="background:linear-gradient(140deg,#e0aa4e,#c98a2d);animation-delay:.8s"></i>
+          <i style="background:linear-gradient(140deg,#b4502a,#7c2413);animation-delay:1.2s"></i>
+          <i style="background:linear-gradient(140deg,#9a6a2f,#6e4517);animation-delay:1.6s"></i>
+          <i style="background:linear-gradient(140deg,#d97b3f,#b4502a);animation-delay:2s"></i>
+        </div>
+      </div>
+      <figure class="perf hero-photo">
+        <img src="stampkit-hero.webp" alt="An open vintage stamp album with a brass magnifying glass and tweezers in golden light"
+             onerror="this.style.display='none'">
+        <figcaption>Handle with tweezers, never fingers</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="index-tabs" aria-label="Country index">
+      <h3>Country index</h3>
+      <div id="countryTabs" style="display:contents"></div>
+    </aside>
+
+    <div>
+      <!-- ALBUM -->
+      <section id="album" class="reveal">
+        <div class="sec-head"><span class="no">01</span><h2>My Album</h2></div>
+        <p class="helper">These are sample stamps so you can see how it works — remove them any time below and add your own. Tap any stamp to see it under the magnifier. Value = catalogue price × condition factor × quantity.</p>
+        <div class="stats">
+          <div class="stat"><div class="v" id="stTotal">0</div><div class="l">Stamps in album (with duplicates)</div></div>
+          <div class="stat"><div class="v" id="stCountries">0</div><div class="l">Countries</div></div>
+          <div class="stat"><div class="v" id="stThemes">0</div><div class="l">Themes</div></div>
+          <div class="stat"><div class="v" id="stValue">₹0</div><div class="l">Estimated collection value</div></div>
+        </div>
+        <div class="controls">
+          <div><label for="search">Search stamps</label><input id="search" type="search" placeholder="Try Gandhi, Olympics, bridge…"></div>
+          <div><label for="fCountry">Country</label><select id="fCountry"></select></div>
+          <div><label for="fTheme">Theme</label><select id="fTheme"></select></div>
+          <div><label for="fCond">Condition</label><select id="fCond">
+            <option value="">All conditions</option><option>Mint Never Hinged</option><option>Mint Hinged</option>
+            <option>Used Fine</option><option>Used</option></select></div>
+          <div><label for="sortBy">Sort by</label><select id="sortBy">
+            <option value="year-asc">Year, oldest first</option><option value="year-desc">Year, newest first</option>
+            <option value="value-desc">Value, highest first</option><option value="value-asc">Value, lowest first</option>
+            <option value="name">Name A–Z</option></select></div>
+        </div>
+        <div class="album" id="stampGrid"></div>
+
+        <div class="card" style="margin-top:24px">
+          <h3 class="serif" id="formTitle" style="font-size:1.35rem;margin-bottom:4px">Add a stamp</h3>
+          <p class="hint" style="margin-bottom:14px">Catalogue value is the price printed in a stamp catalogue (like Stanley Gibbons) for a perfect mint copy. Not sure? Put your best guess — you can edit it later.</p>
+          <div class="form-grid">
+            <div class="wide"><label for="sName">Stamp name</label><input id="sName" placeholder="e.g. India 1947 Independence"></div>
+            <div><label for="sCountry">Country</label><input id="sCountry" placeholder="e.g. India"></div>
+            <div><label for="sYear">Year issued</label><input id="sYear" type="number" min="1840" max="2100" placeholder="1947"></div>
+            <div><label for="sTheme">Theme</label><input id="sTheme" placeholder="e.g. History, Birds, Sports"></div>
+            <div><label for="sCond">Condition</label><select id="sCond">
+              <option>Mint Never Hinged</option><option>Mint Hinged</option><option>Used Fine</option><option>Used</option></select></div>
+            <div><label for="sQty">How many copies</label><input id="sQty" type="number" min="1" value="1"></div>
+            <div><label for="sCat">Catalogue value ₹ each</label><input id="sCat" type="number" min="0" placeholder="1200"></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn" id="addStamp" type="button">Add to album</button>
+            <button class="btn plain" id="cancelEdit" type="button" style="display:none">Cancel editing</button>
+            <span class="hint">Condition factors: Mint Never Hinged 100% · Mint Hinged 70% · Used Fine 45% · Used 25% of catalogue.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- WANT LIST -->
+      <section id="want" class="reveal">
+        <div class="sec-head"><span class="no">02</span><h2>Want List</h2></div>
+        <p class="helper">Stamps you are hunting for, with the most you will pay. When you find one, mark it found and move it into My Album above.</p>
+        <div class="card">
+          <div class="form-grid">
+            <div><label for="wCountry">Country</label><input id="wCountry" placeholder="e.g. India"></div>
+            <div class="wide"><label for="wTheme">What exactly? (theme / issue)</label><input id="wTheme" placeholder="e.g. 1948 Gandhi set, high values"></div>
+            <div><label for="wBudget">Max budget ₹</label><input id="wBudget" type="number" min="0" placeholder="1500"></div>
+          </div>
+          <div class="form-actions"><button class="btn" id="addWant" type="button">Add to want list</button></div>
+          <div id="wantList" style="margin-top:10px"></div>
+          <div class="verdict" id="wantVerdict"></div>
+        </div>
+      </section>
+
+      <!-- PLANNER + GRADER -->
+      <div class="duo">
+        <section id="planner" class="reveal">
+          <div class="sec-head"><span class="no">03</span><h2>Album Page Planner</h2></div>
+          <p class="helper">How many stamps fit on one album page, and how many pages your collection needs. We leave a 5&nbsp;mm gap between stamps so they never touch.</p>
+          <div class="card">
+            <div class="form-grid" style="grid-template-columns:1fr 1fr">
+              <div><label for="pPage">Page size</label><select id="pPage">
+                <option value="a4">A4 (210 × 297 mm)</option><option value="letter">Letter (216 × 279 mm)</option></select></div>
+              <div><label for="pSize">Stamp size</label><select id="pSize">
+                <option value="small">Small 25 × 30 mm</option>
+                <option value="medium" selected>Medium 35 × 40 mm</option>
+                <option value="large">Large / miniature sheet 50 × 60 mm</option></select></div>
+              <div><label for="pMargin">Margin each side (mm)</label><input id="pMargin" type="number" min="0" max="60" value="15"></div>
+              <div><label for="pCount">Stamps to house</label><input id="pCount" type="number" min="0" value="15"></div>
+            </div>
+            <div class="verdict" id="planVerdict"></div>
+          </div>
+        </section>
+
+        <section id="grader" class="reveal">
+          <div class="sec-head"><span class="no">04</span><h2>Condition Grader</h2></div>
+          <p class="helper">Hold the stamp with tweezers under good light and tick what is true. We suggest a grade and the value factor to use in your album.</p>
+          <div class="card">
+            <div id="gradeList"></div>
+            <div class="verdict" id="gradeVerdict"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- CARE -->
+      <section id="care" class="reveal">
+        <div class="sec-head"><span class="no">05</span><h2>Care Checklist</h2></div>
+        <p class="helper">Good habits keep stamps valuable. Tick each habit as you set it up — your progress is saved on this device.</p>
+        <div class="card">
+          <div class="progress" aria-hidden="true"><i id="careBar"></i></div>
+          <p class="hint" id="careProgress"></p>
+          <div id="careList" style="margin-top:8px"></div>
+        </div>
+        <figure class="perf flatlay">
+          <img src="stampkit-flatlay.webp" alt="A flat-lay of colourful vintage stamps from many countries on cream paper"
+               onerror="this.style.display='none'">
+        </figure>
+      </section>
+
+      <!-- GUIDES -->
+      <section id="guides" class="reveal">
+        <div class="sec-head"><span class="no">06</span><h2>Guides in Plain Words</h2></div>
+        <p class="helper">Six short guides. Tap one to open it.</p>
+        <div class="guides" id="guideGrid"></div>
+        <div class="card" style="margin-top:22px">
+          <h3 class="serif" style="font-size:1.3rem">Share or start fresh</h3>
+          <p class="hint">Copy a one-page summary of your collection, remove the sample stamps, or erase everything. Erasing asks you to tap twice, so it cannot happen by accident.</p>
+          <div class="danger-zone">
+            <button class="btn" id="copySummary" type="button">Copy collection summary</button>
+            <button class="btn plain" id="removeSamples" type="button">Remove sample stamps</button>
+            <button class="btn danger" id="eraseAll" type="button">Erase everything</button>
+          </div>
+          <label for="summaryBox" style="margin-top:16px">Your summary appears here</label>
+          <textarea id="summaryBox" readonly placeholder="Tap “Copy collection summary” and the text will appear here, ready to paste anywhere."></textarea>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Stamp details">
+  <button class="btn plain small" id="drawerClose" type="button">Close magnifier</button>
+  <div id="drawerBody"></div>
+</aside>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <div class="wrap">
+    <p><strong class="serif" style="color:var(--ink)">StampKit</strong> — a free collector's album that lives in your browser. Your stamps, want list and checklist are saved only on this device (localStorage); nothing is uploaded anywhere.</p>
+    <p style="margin-top:8px">Disclaimer: every value here is a rough estimate from the catalogue price you enter and a simple condition factor. It is not an appraisal, not a buying or selling price, and not a guarantee of authenticity. For a valuable stamp, get a recognised expert or dealer to examine it in person.</p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+var FACTORS={"Mint Never Hinged":1,"Mint Hinged":0.7,"Used Fine":0.45,"Used":0.25};
+var SHORT={"Mint Never Hinged":"MNH · 100%","Mint Hinged":"MH · 70%","Used Fine":"Used Fine · 45%","Used":"Used · 25%"};
+var PALETTES=[["#f3d9a4","#8f3a1e"],["#f0c9a8","#7c2413"],["#e8cf9f","#6e4517"],["#f6e3bb","#9a4a1f"],
+              ["#efd3ac","#5a2c14"],["#f3d9a4","#7c3a1e"],["#e9d8b4","#6e4517"],["#f0cfae","#8f3a1e"]];
+var SAMPLE_STAMPS=[
+ {name:"India 1947 Independence",country:"India",year:1947,theme:"History",cond:"Mint Never Hinged",qty:1,cat:1200},
+ {name:"India 1948 Gandhi",country:"India",year:1948,theme:"People",cond:"Mint Hinged",qty:1,cat:2500},
+ {name:"UK 1840 Penny Black (replica)",country:"United Kingdom",year:1840,theme:"Classics",cond:"Used",qty:1,cat:800},
+ {name:"USA 1940 Famous Americans",country:"USA",year:1940,theme:"People",cond:"Used Fine",qty:2,cat:600},
+ {name:"Japan 1964 Tokyo Olympics",country:"Japan",year:1964,theme:"Sports",cond:"Mint Never Hinged",qty:3,cat:400},
+ {name:"France 1950 Art Series",country:"France",year:1950,theme:"Art",cond:"Mint Hinged",qty:2,cat:900},
+ {name:"Australia 1932 Sydney Harbour Bridge",country:"Australia",year:1932,theme:"Architecture",cond:"Used Fine",qty:1,cat:1800},
+ {name:"Germany 1951 Nature Issue",country:"Germany",year:1951,theme:"Nature",cond:"Used",qty:4,cat:300}
+];
+var SAMPLE_WANTS=[
+ {country:"India",theme:"1948 Gandhi set, high values",budget:1500},
+ {country:"Japan",theme:"Birds definitive series",budget:800}
+];
+var GRADE_ITEMS=[
+ ["gum","Original gum is intact on the back","Mint stamps should still have their shiny glue. No gum usually means it was soaked or used."],
+ ["hinge","No hinge mark or hinge remnant","A small peelable hinge leaves a mark and drops a mint stamp from MNH to MH."],
+ ["perfs","All perforations are complete","Every tooth around the edge is present — none short, pulled or trimmed."],
+ ["centering","Design is well centred","Margins look even on all four sides, not pushed to one edge."],
+ ["sound","No thins, tears, creases or stains","Hold it to the light: a thin spot glows brighter. Any fault cuts value hard."],
+ ["postmark","Postmark is light (or there is none)","A heavy black cancellation covering the design lowers a used stamp's grade."]
+];
+var CARE_ITEMS=[
+ ["tweezers","Always handle stamps with stamp tweezers","Fingers leave oil and can bend perforations. Flat, spade-tip tweezers are made for stamps."],
+ ["mounts","Use mounts for mint stamps, hinges only for cheap used ones","A hinge mark permanently lowers mint value. Clear mounts hold the stamp without touching its gum."],
+ ["dry","Store the album upright in a dry, airy place","Indian monsoon humidity is the enemy: it spots gum and grows mould (foxing) on paper."],
+ ["silica","Keep silica-gel sachets near the album","They soak up moisture. Recharge or replace them every few months, especially in the rains."],
+ ["soak","Soak used stamps off paper in lukewarm water","Float the paper face-up for 10–20 minutes, lift the stamp with tweezers, never pull it off dry."],
+ ["dryflat","Dry soaked stamps flat between clean blotting paper","Press under a heavy book overnight so they dry flat, then sort them into the album."],
+ ["sun","Keep the album away from direct sunlight","Sun fades stamp colours permanently, reds and oranges first."],
+ ["hands","Wash and dry hands before a sorting session","Clean, dry hands protect both the stamps and the album pages."]
+];
+var GUIDES=[
+ ["Starting a collection, the simple way","Pick one country or one theme and collect deeply rather than everything thinly — a finished small collection beats a messy big one. Buy a stockbook first, then stamps. Keep duplicates for swapping; swaps with other collectors are the cheapest way to grow. Spend on a good catalogue or use a library copy before spending on expensive stamps."],
+ ["Collecting by theme","Themes — birds, trains, Gandhi, Olympics, space — let you collect across countries and keep costs friendly, because most thematic stamps are modern and cheap. The joy is in completeness of the story, not price. India Post issues many thematic sets each year; a standing order at your local philatelic bureau keeps you current at face value."],
+ ["Hinges vs mounts","A hinge is a tiny folded gummed strip that sticks the stamp to the page. It is cheap and fine for used or low-value stamps, but it leaves a mark that drops a mint stamp's value by roughly 30%. A mount is a clear plastic pocket the stamp slides into — nothing touches the gum, so mint stamps stay Mint Never Hinged. Rule of thumb: mounts for anything mint or valuable, hinges only for cheap used copies."],
+ ["Reading catalogue values","A catalogue value is the price for a perfect, well-centred mint copy — a ceiling, not a promise. Dealers commonly sell at a fraction of catalogue for common material, and condition decides the rest: this app uses 100% for Mint Never Hinged, 70% Mint Hinged, 45% Used Fine and 25% Used as a rough guide. Always check which year's catalogue a price came from, and whether it is for mint or used."],
+ ["Spotting fakes and reprints — be careful","Valuable classics are faked, regummed, reperforated and repaired. Warning signs: gum that looks too fresh for a 100-year-old stamp, perforations that look newly cut, colours slightly off, or a price far below catalogue. The Penny Black in the sample album is labelled a replica for exactly this reason. For anything expensive, buy from a recognised dealer and consider an expert certificate — this app cannot authenticate a stamp."],
+ ["Storing stamps in Indian humidity","Humidity above about 65% spots gum, sticks mint stamps to pages and grows brown foxing. Store albums upright (never flat in a pile), in an airy room away from bathrooms and exterior walls. Silica-gel sachets in the cupboard help; check mint stamps after the monsoon. In coastal cities, an air-conditioned room or a dry cabinet is worth it for a serious collection. Never seal stamps in ordinary plastic covers that trap moisture."]
+];
+var COACH=[
+ ["Welcome to your album","StampKit keeps your whole collection on one page: what you own, what condition it is in, and roughly what it is worth. Sample stamps are loaded so you can explore — remove them when you add your own."],
+ ["Value follows condition","A stamp's worth is its catalogue price times a condition factor: Mint Never Hinged 100%, Mint Hinged 70%, Used Fine 45%, Used 25%. Grade honestly — the Grader section helps you decide."],
+ ["Plan, hunt, care","Use the Page Planner before buying album pages, keep a Want List with a budget so you never overpay at a fair, and tick off the Care Checklist to protect your stamps from humidity."]
+];
+function seed(){
+  return {seq:100,seen:false,
+    stamps:SAMPLE_STAMPS.map(function(s,i){return Object.assign({id:"s"+(i+1),sample:true},s);}),
+    wants:SAMPLE_WANTS.map(function(w,i){return Object.assign({id:"w"+(i+1),sample:true,status:"open"},w);}),
+    care:{}};
+}
+var state;
+try{ state=JSON.parse(localStorage.getItem("stampkit_v1"))||seed(); }catch(e){ state=seed(); }
+if(!state.stamps) state=seed();
+var editingId=null, eraseArmed=false, coachStep=0, activeCountry="";
+function save(){ try{localStorage.setItem("stampkit_v1",JSON.stringify(state));}catch(e){} }
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function inr(n){return "₹"+Math.round(n).toLocaleString("en-IN");}
+function estimate(s){return Math.round((+s.cat||0)*(FACTORS[s.cond]||0)*(+s.qty||0));}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2600);}
+
+/* ---------- album ---------- */
+function paletteFor(s){var h=0,str=s.country+s.name;for(var i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;return PALETTES[h%PALETTES.length];}
+function unique(key){var seen={},out=[];state.stamps.forEach(function(s){if(s[key]&&!seen[s[key]]){seen[s[key]]=1;out.push(s[key]);}});return out.sort();}
+function fillSelect(id,values,allLabel){
+  var sel=$(id),cur=sel.value;
+  sel.innerHTML='<option value="">'+allLabel+"</option>"+values.map(function(v){return '<option'+(v===cur?" selected":"")+">"+esc(v)+"</option>";}).join("");
+  if(cur&&values.indexOf(cur)===-1)sel.value="";
+}
+function renderTabs(){
+  var counts={};state.stamps.forEach(function(s){counts[s.country]=(counts[s.country]||0)+(+s.qty||0);});
+  var html='<button type="button" class="tab'+(activeCountry===""?" on":"")+'" data-country="">All countries<b>'+state.stamps.reduce(function(a,s){return a+(+s.qty||0);},0)+"</b></button>";
+  Object.keys(counts).sort().forEach(function(c){
+    html+='<button type="button" class="tab'+(activeCountry===c?" on":"")+'" data-country="'+esc(c)+'">'+esc(c)+"<b>"+counts[c]+"</b></button>";
+  });
+  $("countryTabs").innerHTML=html;
+  Array.prototype.forEach.call($("countryTabs").querySelectorAll(".tab"),function(b){
+    b.addEventListener("click",function(){activeCountry=b.dataset.country;$("fCountry").value=activeCountry;renderAlbum();});
+  });
+}
+function visibleStamps(){
+  var q=$("search").value.trim().toLowerCase(),fc=$("fCountry").value,ft=$("fTheme").value,fd=$("fCond").value,sort=$("sortBy").value;
+  var list=state.stamps.filter(function(s){
+    return (!fc||s.country===fc)&&(!ft||s.theme===ft)&&(!fd||s.cond===fd)&&
+      (!q||(s.name+" "+s.country+" "+s.theme+" "+s.year).toLowerCase().indexOf(q)>-1);
+  });
+  list.sort(function(a,b){
+    if(sort==="year-desc")return b.year-a.year;
+    if(sort==="value-desc")return estimate(b)-estimate(a);
+    if(sort==="value-asc")return estimate(a)-estimate(b);
+    if(sort==="name")return a.name.localeCompare(b.name);
+    return a.year-b.year;
+  });
+  return list;
+}
+function renderAlbum(){
+  fillSelect("fCountry",unique("country"),"All countries");
+  fillSelect("fTheme",unique("theme"),"All themes");
+  if(activeCountry)$("fCountry").value=activeCountry;
+  renderTabs();
+  var totalQty=state.stamps.reduce(function(a,s){return a+(+s.qty||0);},0);
+  $("stTotal").textContent=totalQty.toLocaleString("en-IN");
+  $("stCountries").textContent=unique("country").length;
+  $("stThemes").textContent=unique("theme").length;
+  $("stValue").textContent=inr(state.stamps.reduce(function(a,s){return a+estimate(s);},0));
+  var list=visibleStamps();
+  if(!list.length){
+    $("stampGrid").innerHTML='<div class="empty"><h3 class="serif" style="margin-bottom:6px">No stamps here yet</h3><p>Nothing matches that search. Clear the filters, or add your first stamp with the form below.</p></div>';
+    return;
+  }
+  $("stampGrid").innerHTML=list.map(function(s){
+    var p=paletteFor(s);
+    return '<article class="stamp perf perf-sm" data-open="'+s.id+'" tabindex="0" aria-label="'+esc(s.name)+'">'+
+      '<div class="face" style="background:linear-gradient(150deg,'+p[0]+','+p[1]+');color:#fff7e6">'+
+      '<div class="country">'+esc(s.country)+" · "+esc(s.year)+"</div>"+
+      "<h3>"+esc(s.name)+"</h3>"+
+      '<div class="meta">'+esc(s.theme)+" · ×"+esc(s.qty)+"</div>"+
+      '<div><span class="badge">'+esc(SHORT[s.cond]||s.cond)+"</span>"+(s.sample?' <span class="badge sample">Sample</span>':"")+"</div>"+
+      '<div class="est">'+inr(estimate(s))+"<small>estimated value · catalogue "+inr(s.cat)+" each</small></div></div>"+
+      '<div class="row"><button type="button" class="icon-btn" data-edit="'+s.id+'">Edit</button>'+
+      '<button type="button" class="icon-btn" data-del="'+s.id+'">Delete</button></div></article>';
+  }).join("");
+  Array.prototype.forEach.call($("stampGrid").querySelectorAll("[data-open]"),function(card){
+    card.addEventListener("click",function(){openDrawer(card.dataset.open);});
+    card.addEventListener("keydown",function(e){if(e.key==="Enter")openDrawer(card.dataset.open);});
+  });
+  Array.prototype.forEach.call($("stampGrid").querySelectorAll("[data-edit]"),function(b){
+    b.addEventListener("click",function(e){e.stopPropagation();startEdit(b.dataset.edit);});
+  });
+  Array.prototype.forEach.call($("stampGrid").querySelectorAll("[data-del]"),function(b){
+    b.addEventListener("click",function(e){e.stopPropagation();deleteStamp(b.dataset.del);});
+  });
+}
+function deleteStamp(id){
+  var s=state.stamps.filter(function(x){return x.id===id;})[0];
+  state.stamps=state.stamps.filter(function(x){return x.id!==id;});
+  if(editingId===id)cancelEdit();
+  save();renderAlbum();closeDrawer();
+  toast(s?("Removed “"+s.name+"” from your album."):"Stamp removed.");
+}
+function startEdit(id){
+  var s=state.stamps.filter(function(x){return x.id===id;})[0];if(!s)return;
+  editingId=id;
+  $("sName").value=s.name;$("sCountry").value=s.country;$("sYear").value=s.year;$("sTheme").value=s.theme;
+  $("sCond").value=s.cond;$("sQty").value=s.qty;$("sCat").value=s.cat;
+  $("formTitle").textContent="Edit stamp — "+s.name;
+  $("addStamp").textContent="Save changes";$("cancelEdit").style.display="";
+  closeDrawer();
+  var f=$("sName");if(f.scrollIntoView)f.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function cancelEdit(){
+  editingId=null;
+  ["sName","sCountry","sYear","sTheme","sCat"].forEach(function(id){$(id).value="";});
+  $("sQty").value=1;$("sCond").value="Mint Never Hinged";
+  $("formTitle").textContent="Add a stamp";$("addStamp").textContent="Add to album";$("cancelEdit").style.display="none";
+}
+function submitStamp(){
+  var name=$("sName").value.trim(),country=$("sCountry").value.trim();
+  var year=parseInt($("sYear").value,10),qty=parseInt($("sQty").value,10),cat=parseFloat($("sCat").value);
+  if(!name||!country){toast("Give the stamp a name and a country first.");return;}
+  if(!year||year<1840||year>2100){toast("Enter the year it was issued (1840 or later).");return;}
+  if(!qty||qty<1){toast("How many copies do you have? At least 1.");return;}
+  if(isNaN(cat)||cat<0){toast("Enter the catalogue value in rupees (0 is allowed).");return;}
+  var data={name:name,country:country,year:year,theme:$("sTheme").value.trim()||"General",
+            cond:$("sCond").value,qty:qty,cat:cat};
+  if(editingId){
+    state.stamps.forEach(function(s){if(s.id===editingId)Object.assign(s,data,{sample:false});});
+    toast("Saved — “"+name+"” is updated in your album.");
+  }else{
+    state.stamps.push(Object.assign({id:"s"+(++state.seq),sample:false},data));
+    toast("Added “"+name+"” — estimated "+inr(estimate(data))+".");
+  }
+  save();cancelEdit();renderAlbum();
+}
+/* drawer */
+function openDrawer(id){
+  var s=state.stamps.filter(function(x){return x.id===id;})[0];if(!s)return;
+  var p=paletteFor(s),f=FACTORS[s.cond]||0;
+  $("drawerBody").innerHTML=
+    '<div class="perf"><div class="drawer-face" style="background:linear-gradient(150deg,'+p[0]+","+p[1]+');color:#fff7e6">'+
+    '<div class="lens" aria-hidden="true"></div>'+
+    '<div class="country" style="font-size:.75rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase">'+esc(s.country)+" · "+esc(s.year)+"</div>"+
+    '<h2 class="serif" style="font-size:1.7rem;line-height:1.15;max-width:75%">'+esc(s.name)+"</h2>"+
+    '<div>'+esc(s.theme)+(s.sample?' · <span class="badge sample">Sample stamp</span>':"")+"</div></div></div>"+
+    '<div class="kv"><span>Condition</span><b>'+esc(s.cond)+"</b></div>"+
+    '<div class="kv"><span>Copies you own</span><b>'+esc(s.qty)+"</b></div>"+
+    '<div class="kv"><span>Catalogue value each</span><b>'+inr(s.cat)+"</b></div>"+
+    '<div class="kv"><span>Condition factor</span><b>'+Math.round(f*100)+"%</b></div>"+
+    '<div class="kv"><span>Math</span><b>'+inr(s.cat)+" × "+Math.round(f*100)+"% × "+esc(s.qty)+"</b></div>"+
+    '<div class="kv"><span>Estimated value</span><b style="color:var(--terra2);font-size:1.15rem">'+inr(estimate(s))+"</b></div>"+
+    '<p class="hint" style="margin:14px 0">This is a rough estimate from catalogue price and condition — not an appraisal or a selling price. Check perforations, gum and centring with the Grader before trusting it.</p>'+
+    '<div class="form-actions"><button type="button" class="btn small" id="drawerEdit">Edit this stamp</button>'+
+    '<button type="button" class="btn plain small" id="drawerDel">Delete</button></div>';
+  $("drawer").classList.add("open");$("scrim").classList.add("show");
+  $("drawerEdit").addEventListener("click",function(){startEdit(id);});
+  $("drawerDel").addEventListener("click",function(){deleteStamp(id);});
+}
+function closeDrawer(){$("drawer").classList.remove("open");$("scrim").classList.remove("show");}
+
+/* ---------- want list ---------- */
+function renderWants(){
+  var box=$("wantList");
+  if(!state.wants.length){
+    box.innerHTML='<p class="hint" style="padding:14px 0">Your want list is empty. Add the next stamp you are hunting for, with a budget you will not cross.</p>';
+  }else{
+    box.innerHTML=state.wants.map(function(w){
+      var found=w.status==="found";
+      return '<div class="want'+(found?" found":"")+'"><div class="grow"><h3 class="serif" style="font-size:1.1rem">'+esc(w.country)+" — "+esc(w.theme)+"</h3>"+
+        '<div class="hint">'+(found?"Found — move it into My Album above, then delete it here.":"Still hunting · max budget "+inr(w.budget))+(w.sample?" · sample":"")+"</div></div>"+
+        '<button type="button" class="btn small'+(found?" plain":"")+'" data-found="'+w.id+'">'+(found?"Back to hunting":"Mark found")+"</button>"+
+        '<button type="button" class="icon-btn" style="flex:none;padding:8px 14px" data-delwant="'+w.id+'">Delete</button></div>';
+    }).join("");
+  }
+  var open=state.wants.filter(function(w){return w.status!=="found";});
+  var total=open.reduce(function(a,w){return a+(+w.budget||0);},0);
+  $("wantVerdict").innerHTML='<span class="big">'+inr(total)+" total want budget</span>"+
+    open.length+" stamp"+(open.length===1?"":"s")+" still on the hunt list. Keep this number in mind at fairs and auctions — the budget is the discipline.";
+  Array.prototype.forEach.call(box.querySelectorAll("[data-found]"),function(b){
+    b.addEventListener("click",function(){
+      state.wants.forEach(function(w){if(w.id===b.dataset.found)w.status=(w.status==="found"?"open":"found");});
+      save();renderWants();
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-delwant]"),function(b){
+    b.addEventListener("click",function(){
+      state.wants=state.wants.filter(function(w){return w.id!==b.dataset.delwant;});
+      save();renderWants();toast("Removed from your want list.");
+    });
+  });
+}
+function submitWant(){
+  var country=$("wCountry").value.trim(),theme=$("wTheme").value.trim(),budget=parseFloat($("wBudget").value);
+  if(!country||!theme){toast("Say which country and which stamp you want.");return;}
+  if(isNaN(budget)||budget<0){toast("Set a max budget in rupees so you do not overpay.");return;}
+  state.wants.push({id:"w"+(++state.seq),sample:false,status:"open",country:country,theme:theme,budget:budget});
+  $("wCountry").value="";$("wTheme").value="";$("wBudget").value="";
+  save();renderWants();toast("On the hunt list: "+country+" — "+theme+".");
+}
+
+/* ---------- planner ---------- */
+var PAGES={a4:[210,297],letter:[216,279]};
+var SIZES={small:[25,30],medium:[35,40],large:[50,60]};
+function planMath(pageKey,sizeKey,margin,count){
+  var page=PAGES[pageKey]||PAGES.a4,size=SIZES[sizeKey]||SIZES.medium,gap=5;
+  var usableW=page[0]-2*margin,usableH=page[1]-2*margin;
+  var across=Math.max(0,Math.floor((usableW+gap)/(size[0]+gap)));
+  var down=Math.max(0,Math.floor((usableH+gap)/(size[1]+gap)));
+  var perPage=across*down;
+  var pages=perPage>0?Math.ceil(count/perPage):0;
+  return {across:across,down:down,perPage:perPage,pages:pages,usableW:usableW,usableH:usableH};
+}
+function renderPlanner(){
+  var margin=parseFloat($("pMargin").value);if(isNaN(margin)||margin<0)margin=0;
+  var count=parseInt($("pCount").value,10);if(isNaN(count)||count<0)count=0;
+  var r=planMath($("pPage").value,$("pSize").value,margin,count);
+  if(r.perPage===0){
+    $("planVerdict").innerHTML='<span class="big">Nothing fits</span>That margin leaves only '+r.usableW+" × "+r.usableH+" mm — too small for this stamp size. Reduce the margin.";
+    return;
+  }
+  $("planVerdict").innerHTML='<span class="big">'+r.across+" across × "+r.down+" down = "+r.perPage+" stamps per page</span>"+
+    "For <b>"+count.toLocaleString("en-IN")+" stamps</b> you need <b>"+r.pages+" page"+(r.pages===1?"":"s")+"</b> "+
+    "(usable area "+r.usableW+" × "+r.usableH+" mm after margins, 5 mm gaps between stamps). Buy a few spare pages — collections always grow.";
+}
+
+/* ---------- grader ---------- */
+function renderGraderForm(){
+  $("gradeList").innerHTML=GRADE_ITEMS.map(function(g){
+    return '<label class="check"><input type="checkbox" class="grade-check" id="g-'+g[0]+'"><span>'+esc(g[1])+"<small>"+esc(g[2])+"</small></span></label>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".grade-check"),function(c){
+    c.addEventListener("change",renderGrader);
+  });
+}
+function gradeFor(score){
+  if(score>=6)return{grade:"Mint Never Hinged (MNH)",factor:100,note:"Perfect on every check. Use the full catalogue value in your album."};
+  if(score===5)return{grade:"Mint Hinged / Very Fine",factor:70,note:"One small fault — most often a hinge mark. Around 70% of catalogue is a fair estimate."};
+  if(score>=3)return{grade:"Used Fine",factor:45,note:"A sound, collectable copy with visible wear or a clear postmark. Around 45% of catalogue."};
+  return{grade:"Used / space-filler",factor:25,note:"Faults are adding up. Keep it as a space-filler until a better copy comes, at about 25% of catalogue or less."};
+}
+function renderGrader(){
+  var score=0;
+  Array.prototype.forEach.call(document.querySelectorAll(".grade-check"),function(c){if(c.checked)score++;});
+  var g=gradeFor(score);
+  $("gradeVerdict").innerHTML='<span class="big">'+score+" of 6 checks passed</span>"+
+    "Suggested grade: <b>"+g.grade+"</b> · value factor <b>"+g.factor+"%</b> of catalogue. "+g.note+
+    " If the stamp has a postmark it is used, however clean it looks — grade it as used.";
+}
+
+/* ---------- care ---------- */
+function renderCare(){
+  $("careList").innerHTML=CARE_ITEMS.map(function(c){
+    return '<label class="check"><input type="checkbox" class="care-check" data-care="'+c[0]+'"'+(state.care[c[0]]?" checked":"")+
+      "><span>"+esc(c[1])+"<small>"+esc(c[2])+"</small></span></label>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".care-check"),function(box){
+    box.addEventListener("change",function(){
+      state.care[box.dataset.care]=box.checked;save();renderCareProgress();
+    });
+  });
+  renderCareProgress();
+}
+function renderCareProgress(){
+  var done=CARE_ITEMS.filter(function(c){return state.care[c[0]];}).length;
+  var pct=Math.round(done/CARE_ITEMS.length*100);
+  $("careBar").style.width=pct+"%";
+  $("careProgress").textContent=done+" of "+CARE_ITEMS.length+" care habits in place ("+pct+"%)"+
+    (done===CARE_ITEMS.length?" — your stamps are well protected.":" — tick each one as you set it up.");
+}
+
+/* ---------- guides / summary / erase ---------- */
+function renderGuides(){
+  $("guideGrid").innerHTML=GUIDES.map(function(g,i){
+    return "<details"+(i===0?" open":"")+'><summary>'+esc(g[0])+"</summary><p>"+esc(g[1])+"</p></details>";
+  }).join("");
+}
+function buildSummary(){
+  var totalQty=state.stamps.reduce(function(a,s){return a+(+s.qty||0);},0);
+  var total=state.stamps.reduce(function(a,s){return a+estimate(s);},0);
+  var lines=["StampKit collection summary","",
+    "Stamps: "+totalQty+" · Countries: "+unique("country").length+" · Themes: "+unique("theme").length,
+    "Estimated collection value: "+inr(total)+" (catalogue × condition factor — an estimate, not an appraisal)","","Album:"];
+  state.stamps.slice().sort(function(a,b){return a.year-b.year;}).forEach(function(s){
+    lines.push("- "+s.name+" ("+s.country+", "+s.year+", "+s.theme+") · "+s.cond+" · ×"+s.qty+" · est. "+inr(estimate(s)));
+  });
+  var open=state.wants.filter(function(w){return w.status!=="found";});
+  lines.push("","Want list ("+inr(open.reduce(function(a,w){return a+(+w.budget||0);},0))+" total budget):");
+  open.forEach(function(w){lines.push("- "+w.country+" — "+w.theme+" · up to "+inr(w.budget));});
+  if(!open.length)lines.push("- Nothing on the hunt list right now.");
+  return lines.join("\n");
+}
+function copySummary(){
+  var text=buildSummary();
+  $("summaryBox").value=text;
+  function done(){toast("Summary ready — it is in the box below, and copied if your browser allowed it.");}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){$("summaryBox").select();done();});
+  }else{$("summaryBox").select();done();}
+}
+function removeSamples(){
+  var before=state.stamps.length;
+  state.stamps=state.stamps.filter(function(s){return !s.sample;});
+  state.wants=state.wants.filter(function(w){return !w.sample;});
+  activeCountry="";save();renderAlbum();renderWants();closeDrawer();
+  toast(before>state.stamps.length?"Sample stamps removed — your own stamps are untouched.":"No sample stamps left to remove.");
+}
+function eraseAll(){
+  if(!eraseArmed){
+    eraseArmed=true;$("eraseAll").textContent="Tap again to erase everything";
+    toast("This erases your album, want list and checklist on this device. Tap again to confirm.");
+    setTimeout(function(){eraseArmed=false;$("eraseAll").textContent="Erase everything";},4000);
+    return;
+  }
+  eraseArmed=false;$("eraseAll").textContent="Erase everything";
+  state.stamps=[];state.wants=[];state.care={};activeCountry="";
+  save();cancelEdit();renderAlbum();renderWants();renderCare();closeDrawer();
+  $("summaryBox").value="";
+  toast("Erased. A clean album page — add your first stamp above.");
+}
+
+/* ---------- intro + coach ---------- */
+function showCoach(){
+  coachStep=0;paintCoach();$("coach").classList.add("show");
+}
+function paintCoach(){
+  $("coachStep").textContent="Step "+(coachStep+1)+" of 3";
+  $("coachTitle").textContent=COACH[coachStep][0];
+  $("coachText").textContent=COACH[coachStep][1];
+  $("coachNext").textContent=coachStep===2?"Open my album":"Next";
+  Array.prototype.forEach.call(document.querySelectorAll(".coach-dots i"),function(d,i){
+    d.classList.toggle("on",i<=coachStep);
+  });
+}
+function endCoach(){
+  $("coach").classList.remove("show");
+  state.seen=true;save();
+}
+var introDone=false;
+function dismissIntro(){
+  if(introDone)return;introDone=true;
+  $("intro").classList.add("gone");
+  if(!state.seen)setTimeout(showCoach,350);
+}
+function initIntro(){
+  var title="StampKit";
+  $("introTitle").innerHTML=title.split("").map(function(ch,i){
+    return '<span style="animation-delay:'+(0.15+i*0.07)+'s">'+ch+"</span>";
+  }).join("");
+  if(state.seen)$("intro").classList.add("quick");
+  $("intro").addEventListener("click",dismissIntro);
+  $("intro").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" ")dismissIntro();});
+  setTimeout(dismissIntro,state.seen?800:2400);
+  $("coachNext").addEventListener("click",function(){
+    if(coachStep<2){coachStep++;paintCoach();}else endCoach();
+  });
+  $("coachSkip").addEventListener("click",endCoach);
+}
+
+/* ---------- wire up ---------- */
+function init(){
+  renderAlbum();renderWants();renderPlanner();renderGraderForm();renderGrader();renderCare();renderGuides();initIntro();
+  ["search","fTheme","fCond","sortBy"].forEach(function(id){
+    $(id).addEventListener("input",renderAlbum);$(id).addEventListener("change",renderAlbum);
+  });
+  $("fCountry").addEventListener("change",function(){activeCountry=$("fCountry").value;renderAlbum();});
+  $("addStamp").addEventListener("click",submitStamp);
+  $("cancelEdit").addEventListener("click",cancelEdit);
+  $("addWant").addEventListener("click",submitWant);
+  ["pPage","pSize","pMargin","pCount"].forEach(function(id){
+    $(id).addEventListener("input",renderPlanner);$(id).addEventListener("change",renderPlanner);
+  });
+  $("copySummary").addEventListener("click",copySummary);
+  $("removeSamples").addEventListener("click",removeSamples);
+  $("eraseAll").addEventListener("click",eraseAll);
+  $("drawerClose").addEventListener("click",closeDrawer);
+  $("scrim").addEventListener("click",closeDrawer);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDrawer();});
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}});
+    },{threshold:0.08});
+    Array.prototype.forEach.call(document.querySelectorAll(".reveal"),function(el){io.observe(el);});
+  }else{
+    Array.prototype.forEach.call(document.querySelectorAll(".reveal"),function(el){el.classList.add("in");});
+  }
+}
+document.addEventListener("DOMContentLoaded",init);
+</script>
+</body>
+</html>
